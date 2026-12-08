@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -79,4 +79,54 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE TABLE IF NOT EXISTS review_batches (
+    batch_id TEXT PRIMARY KEY,
+    month TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    page_count INTEGER NOT NULL CHECK(page_count>=0),
+    vendor_count INTEGER NOT NULL CHECK(vendor_count>=0),
+    actor TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS review_entries (
+    entry_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    month TEXT NOT NULL,
+    batch_id TEXT NOT NULL REFERENCES review_batches(batch_id),
+    seq INTEGER NOT NULL,
+    vendor_id TEXT NOT NULL,
+    pages INTEGER NOT NULL CHECK(pages>0),
+    fulfilled INTEGER NOT NULL CHECK(fulfilled>=0 AND fulfilled<=pages),
+    equipment TEXT,
+    UNIQUE(batch_id, seq)
+);
+CREATE INDEX IF NOT EXISTS review_entries_month_vendor ON review_entries(month, vendor_id);
+CREATE INDEX IF NOT EXISTS review_entries_batch ON review_entries(batch_id);
+CREATE TABLE IF NOT EXISTS renewal_releases (
+    version INTEGER PRIMARY KEY AUTOINCREMENT,
+    month TEXT NOT NULL,
+    parent INTEGER REFERENCES renewal_releases(version),
+    checksum TEXT NOT NULL,
+    policy TEXT NOT NULL,
+    item_count INTEGER NOT NULL,
+    total_pages INTEGER NOT NULL,
+    total_fulfilled INTEGER NOT NULL,
+    actor TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT 'month-end',
+    handed_at TEXT,
+    handed_by TEXT,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS renewal_items (
+    version INTEGER NOT NULL REFERENCES renewal_releases(version),
+    rank INTEGER NOT NULL,
+    vendor_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (version, vendor_id)
+);
+CREATE TABLE IF NOT EXISTS renewal_live (
+    month TEXT PRIMARY KEY,
+    version INTEGER NOT NULL REFERENCES renewal_releases(version)
+);
+CREATE INDEX IF NOT EXISTS renewal_releases_month ON renewal_releases(month, version DESC);
 """

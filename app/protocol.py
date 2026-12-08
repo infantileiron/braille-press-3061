@@ -55,6 +55,12 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path == "/v1/renewal/current":
+        return service.renewal_current(actor, query.get("month"))
+    if path == "/v1/renewal/versions":
+        return service.renewal_versions(actor, query.get("month"))
+    if path == "/v1/renewal/show":
+        return service.renewal_show(actor, query_integer(query, "version"))
     raise Missing("No such endpoint")
 
 
@@ -65,6 +71,18 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/renewal/import":
+        return service.renewal_import(actor, payload, key)
+    if path == "/v1/renewal/evaluate":
+        return service.renewal_evaluate(actor, payload)
+    if path == "/v1/renewal/publish":
+        return service.renewal_publish(actor, payload, key)
+    if path == "/v1/renewal/handover":
+        return service.renewal_handover(actor, payload.get("version"), key)
+    if path == "/v1/renewal/rollback":
+        return service.renewal_rollback(actor, payload, key)
+    if path == "/v1/renewal/demo":
+        return service.renewal_demo(actor)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

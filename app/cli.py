@@ -8,6 +8,7 @@ from app.cli_args import parser
 from app.errors import BusinessError, PayloadTooLarge
 from app.http_api import create_server
 from app.jsoncodec import MAX_BODY, dump, load, object_value
+from app.renewal_cli import handle_renewal
 from app.service import CatalogService
 
 
@@ -41,6 +42,18 @@ def command_handler(args, service, actor):
                 return None
             finally:
                 signal.signal(signal.SIGTERM, previous_handler)
+    if command in {"renewal", "renew"}:
+        return handle_renewal(args, service, actor)
+    flat_renewal = {
+        "renewal-import": "import", "renewal-rank": "rank",
+        "renewal-publish": "publish", "renewal-list": "current",
+        "renewal-versions": "versions", "renewal-show": "show",
+        "renewal-handover": "handover", "renewal-rollback": "rollback",
+        "renewal-demo": "demo",
+    }
+    if command in flat_renewal:
+        args.renewal_command = flat_renewal[command]
+        return handle_renewal(args, service, actor)
     if command in {"seed", "profile", "demo", "status"}:
         return getattr(service, command)()
     if command == "releases":

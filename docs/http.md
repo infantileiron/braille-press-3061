@@ -19,6 +19,15 @@
 | POST | /v1/operate | command、payload、expected_generation |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
+| POST | /v1/renewal/import | 复盘批次（单批或 `{"batches":[...]}`），`batch_id` 幂等 |
+| POST | /v1/renewal/evaluate | `{month, policy}` 只读复评续约排名 |
+| POST | /v1/renewal/publish | 冻结发布某月续约名单，支持 `expected_version` |
+| POST | /v1/renewal/handover | `{version}` 登记已交给触读组 |
+| POST | /v1/renewal/rollback | `{version, month?}` 当前指针回指历史版本 |
+| POST | /v1/renewal/demo | 写入内置演示批次并发布 |
+| GET | /v1/renewal/current | `month` 查询参数，当前已发布名单 |
+| GET | /v1/renewal/versions | `month` 查询参数，历史版本 |
+| GET | /v1/renewal/show | `version` 查询参数，原样回看旧名单并校验 |
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。

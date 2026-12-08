@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases, renewal
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -104,6 +104,106 @@ class CatalogService:
                                {"result": {name: item for name, item in output.items() if name != "response"}})
                 return output
             return journal.once(db, actor.name, key, action, body, apply)
+
+    # ------------------------------------------------------------------
+    # 月底续约排名：复盘批次导入、复评、冻结发布与历史回看
+    # ------------------------------------------------------------------
+    def renewal_import(self, actor, payload, key=None):
+        actor.require("edit")
+        with self.store.transaction(write=True) as db:
+            def apply():
+                result = renewal.ingest_payload(db, payload, actor.name)
+                journal.append(db, actor.name, "renewal-import", None,
+                               {"batch_count": result["batch_count"],
+                                "accepted": result["accepted"],
+                                "duplicates": result["duplicates"],
+                                "counted_pages": result["counted_pages"]})
+                return result
+            if key:
+                return journal.once(db, actor.name, key, "renewal-import", payload, apply)
+            return apply()
+
+    def renewal_evaluate(self, actor, payload=None):
+        actor.require("search")
+        payload = payload if isinstance(payload, dict) else {}
+        with self.store.transaction() as db:
+            return renewal.draft_ranking(db, payload.get("month"), payload.get("policy"))
+
+    def renewal_publish(self, actor, payload, key=None):
+        actor.require("publish")
+        payload = object_value(payload, "renewal publish body")
+        with self.store.transaction(write=True) as db:
+            def apply():
+                result = renewal.publish(db, actor.name, payload)
+                journal.append(db, actor.name, "renewal-publish", result["version"],
+                               {"month": result["month"], "created": result["created"],
+                                "checksum": result["checksum"], "item_count": result["item_count"],
+                                "total_pages": result["total_pages"]})
+                return result
+            if key:
+                return journal.once(db, actor.name, key, "renewal-publish", payload, apply)
+            return apply()
+
+    def renewal_current(self, actor, month=None):
+        actor.require("search")
+        with self.store.transaction() as db:
+            snapshot = renewal.current_snapshot(db, month)
+            if snapshot is None:
+                return {"month": renewal.normalize_month(month) if month else None,
+                        "published": False, "release": None, "items": []}
+            return {"published": True, "month": snapshot["release"]["month"],
+                    "release": snapshot["release"], "items": snapshot["items"]}
+
+    def renewal_versions(self, actor, month=None):
+        actor.require("search")
+        with self.store.transaction() as db:
+            return {"versions": renewal.all_versions(db, month)}
+
+    def renewal_show(self, actor, version):
+        actor.require("search")
+        with self.store.transaction() as db:
+            release = renewal.get_release(db, version)
+            items = renewal.stored_items(db, version)
+            return {"release": release, "items": items, "checksum_ok": True}
+
+    def renewal_handover(self, actor, version, key=None):
+        actor.require("publish")
+        with self.store.transaction(write=True) as db:
+            def apply():
+                result = renewal.hand_over(db, actor.name, version)
+                journal.append(db, actor.name, "renewal-handover", version,
+                               {"version": version, "actor": actor.name})
+                return result
+            if key:
+                return journal.once(db, actor.name, key, "renewal-handover",
+                                    {"version": version}, apply)
+            return apply()
+
+    def renewal_rollback(self, actor, payload, key=None):
+        actor.require("publish")
+        payload = object_value(payload, "renewal rollback body")
+        with self.store.transaction(write=True) as db:
+            def apply():
+                result = renewal.rollback_live(db, actor.name, payload)
+                journal.append(db, actor.name, "renewal-rollback", result["version"],
+                               {"target": result["version"],
+                                "previous": result.get("previous_version")})
+                return result
+            if key:
+                return journal.once(db, actor.name, key, "renewal-rollback", payload, apply)
+            return apply()
+
+    def renewal_demo(self, actor):
+        actor.require("publish")
+        payload = renewal.demo_payload()
+        with self.store.transaction(write=True) as db:
+            imported = renewal.ingest_payload(db, payload, actor.name)
+            ranking = renewal.draft_ranking(db, "2026-12")
+            published = renewal.publish(db, actor.name,
+                                        {"month": "2026-12", "policy": {"method": "wilson"}})
+            journal.append(db, actor.name, "renewal-demo", published["version"],
+                           {"imported": imported["accepted"], "duplicates": imported["duplicates"]})
+            return {"import": imported, "ranking": ranking, "published": published}
 
     def demo(self):
         self.seed()

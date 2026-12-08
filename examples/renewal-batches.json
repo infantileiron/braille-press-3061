@@ -1,0 +1,39 @@
+{
+  "month": "2026-12",
+  "note": "本月复盘分批交来：同一承印商多次上报，VN-201 含换设备前后的旧记录。batch_id 是重试幂等键。",
+  "batches": [
+    {
+      "batch_id": "RB-202612-001",
+      "month": "2026-12",
+      "reviews": [
+        {"vendor_id": "VN-101", "pages": 180, "fulfilled_pages": 174, "equipment": "zh-duplex-new"},
+        {"vendor_id": "VN-102", "pages": 160, "fulfilled_pages": 146, "equipment": "zh-duplex-old"},
+        {"vendor_id": "VN-201", "pages": 120, "fulfilled_pages": 108, "equipment": "old-press"}
+      ]
+    },
+    {
+      "batch_id": "RB-202612-002",
+      "month": "2026-12",
+      "reviews": [
+        {"vendor_id": "VN-101", "pages": 168, "fulfilled_pages": 162, "equipment": "zh-duplex-new"},
+        {"vendor_id": "VN-102", "pages": 120, "fulfilled_pages": 112, "equipment": "zh-duplex-old"},
+        {"vendor_id": "VN-201", "pages": 260, "fulfilled_pages": 244, "equipment": "new-press"},
+        {"vendor_id": "VN-301", "pages": 200, "fulfilled_pages": 162, "equipment": "en-new"}
+      ]
+    },
+    {
+      "batch_id": "RB-202612-003",
+      "month": "2026-12",
+      "reviews": [
+        {"vendor_id": "VN-900", "pages": 12, "fulfilled_pages": 12, "equipment": "small-shop"}
+      ]
+    },
+    {
+      "batch_id": "RB-202612-004",
+      "month": "2026-12",
+      "reviews": [
+        {"vendor_id": "VN-101", "pages": 138, "fulfilled_pages": 132, "equipment": "zh-duplex-new"}
+      ]
+    }
+  ]
+}

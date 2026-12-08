@@ -18,6 +18,23 @@ python3 -m unittest
 
 正常样例首条结果为 `VN-101`。异常样例命令报告结构化输入错误。
 
+## 月底续约排名
+
+月底按整月复盘页数汇总承印商履约率并生成续约名单。复盘分批提交、同厂多次上报、
+含换设备前旧记录；批次顺序不影响结果，默认用 Wilson 95% 置信下界排名，
+十几页全中的厂无法压过几百页稳定大厂。批次按 `batch_id` 幂等，发布即冻结，
+新批次不改动已交给触读组的版本，旧名单可按版本原样回看；十万页复评约 0.2 秒、
+峰值内存约 60 MiB。详见 [月底续约排名](docs/renewal.md)。
+
+```sh
+python3 -m app renewal rank examples/renewal-batches.json --month 2026-12
+python3 -m app renewal import examples/renewal-batches.json --key rb-import
+python3 -m app renewal publish --month 2026-12 --key rb-publish
+python3 -m app renewal current --month 2026-12
+python3 -m app renewal show 1
+python3 scripts/bench_renewal.py
+```
+
 ## 业务流程
 
 - 08:45 为中文双面 30 页触读清样录入最迟出样时间。
